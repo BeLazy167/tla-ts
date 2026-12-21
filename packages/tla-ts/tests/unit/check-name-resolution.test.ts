@@ -697,6 +697,13 @@ describe("name resolution matches SANY", () => {
     expect(result.status).toBe("success");
   });
 
+  it("accepts an operator parameter before the last one of a RECURSIVE operator, as Apalache.tla's folds declare", async () => {
+    const result = await checkNames(
+      "EXTENDS Naturals\nRECURSIVE Fold(_, _, _)\nFold(Op(_, _), base, set) ==\n  IF set = {} THEN base\n  ELSE LET member == CHOOSE member \\in set : TRUE\n       IN Fold(Op, Op(base, member), set \\ {member})\nAdd(a, b) == a + b\nASSUME Fold(Add, 0, {1, 2, 3}) = 6",
+    );
+    expect(result.status).toBe("success");
+  });
+
   it("accepts recursive functions, named assumptions, and operator aliases", async () => {
     const result = await checkNames(
       "EXTENDS Naturals\nRECURSIVE fact\ntwice[n \\in Nat] == fact[n] * 2\nfact[n \\in Nat] == IF n = 0 THEN 1 ELSE n * fact[n - 1]\nASSUME Positive == twice[3] = 12\nASSUME Positive\na \\oplus b == a + b\nASSUME 1 (+) 2 = 3",
@@ -8125,8 +8132,8 @@ describe("name resolution matches SANY", () => {
     );
   });
 
-  it("reports an operator parameter where a RECURSIVE declaration has _, which SANY accepts", async () => {
-    await expect(checkNames("RECURSIVE Map(_, _)\nMap(f(_), s) == 1")).rejects.toThrow(
+  it("reports an operator as the last parameter where a RECURSIVE declaration has _, as SANY does", async () => {
+    await expect(checkNames("RECURSIVE Map(_, _)\nMap(s, f(_)) == 1")).rejects.toThrow(
       createSanyError([
         {
           location: "line 3, col 1 to line 3, col 17 of module M",
